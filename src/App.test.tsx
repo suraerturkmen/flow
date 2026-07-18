@@ -7,6 +7,9 @@ describe('App', () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Flow' })).toBeInTheDocument()
     expect(screen.getByText(/typing session placeholder/i)).toBeInTheDocument()
-    expect(screen.getByText(/^v/)).toBeInTheDocument()
+
+    const version = import.meta.env.VITE_APP_VERSION
+    expect(version).toBeTruthy()
+    expect(screen.getByText(`v${version}`)).toBeInTheDocument()
   })
 })
