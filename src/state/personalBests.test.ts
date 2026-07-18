@@ -165,4 +165,32 @@ describe('maybeUpdatePersonalBest — storage failure', () => {
       maybeUpdatePersonalBest(result({ wpm: 10 })),
     ).not.toThrow()
   })
+
+  it('returns null when save fails and no existing PB', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    expect(maybeUpdatePersonalBest(result({ wpm: 10 }))).toBeNull()
+    vi.restoreAllMocks()
+    expect(loadPersonalBest(30)).toBeNull()
+  })
+
+  it('returns existing when save fails after a prior best', () => {
+    // Persist a real best first
+    expect(maybeUpdatePersonalBest(result({ wpm: 40, timestamp: 1 }))).toMatchObject({
+      wpm: 40,
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    const stored = maybeUpdatePersonalBest(
+      result({ wpm: 90, accuracy: 99, timestamp: 2 }),
+    )
+    expect(stored).toEqual({
+      durationSeconds: 30,
+      wpm: 40,
+      accuracy: 100,
+      timestamp: 1,
+    })
+  })
 })

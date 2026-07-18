@@ -84,7 +84,9 @@ export function savePersonalBest(pb: PersonalBest): boolean {
  * - Reject non-finite / out-of-range metrics without throwing.
  * - Higher WPM wins; ties keep the existing record (no accuracy tie-break).
  *
- * @returns the stored best after the attempt (existing or newly written), or null if rejected.
+ * @returns the stored best after the attempt (existing or newly written), or null
+ *   if metrics were rejected or the write failed with no prior best. Non-null
+ *   always reflects durable storage (or the unchanged prior best).
  */
 export function maybeUpdatePersonalBest(result: TestResult): PersonalBest | null {
   if (!isValidPersonalBestMetrics(result.wpm, result.accuracy)) {
@@ -108,8 +110,9 @@ export function maybeUpdatePersonalBest(result: TestResult): PersonalBest | null
   }
 
   if (!savePersonalBest(next)) {
-    // Save failed (quota/private mode) — still return candidate if no existing.
-    return existing ?? next
+    // Save failed (quota/private mode) — return only what is still stored.
+    // Do not surface an in-memory candidate as if it were a recorded PB.
+    return existing
   }
   return next
 }
