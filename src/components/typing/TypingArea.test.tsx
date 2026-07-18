@@ -88,6 +88,34 @@ describe('TypingArea', () => {
     await user.paste('hello')
     expect(input.value).toBe('')
   })
+
+  it('hides on-screen keyboard by default (coach opt-in)', () => {
+    renderTypingArea()
+    expect(screen.queryByTestId('on-screen-keyboard')).not.toBeInTheDocument()
+  })
+
+  it('shows on-screen keyboard when showKeyboard is enabled', async () => {
+    function EnableKeyboard() {
+      const { dispatch } = useTestSession()
+      useEffect(() => {
+        dispatch({ type: 'SET_CONFIG', config: { showKeyboard: true } })
+      }, [dispatch])
+      return null
+    }
+
+    render(
+      <TestSessionProvider>
+        <EnableKeyboard />
+        <TypingArea />
+      </TestSessionProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('on-screen-keyboard')).toBeInTheDocument()
+    })
+    // Hidden input remains the sole text-entry host
+    expect(screen.getByLabelText('Typing input')).toBeInTheDocument()
+  })
 })
 
 describe('Word', () => {

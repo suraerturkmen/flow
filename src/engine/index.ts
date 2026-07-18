@@ -31,3 +31,9 @@ export {
   finishSession,
   DEFAULT_CONFIG,
 } from './session'
+export {
+  KEY_TO_FINGER,
+  fingerForKey,
+  nextExpectedKey,
+  type FingerId,
+} from './fingerMap'

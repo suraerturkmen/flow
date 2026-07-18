@@ -17,6 +17,7 @@ import {
   isBlockedBeforeInputType,
   isComposingEvent,
 } from './inputRouting'
+import { OnScreenKeyboard } from '@/components/keyboard/OnScreenKeyboard'
 import { LiveStats } from './LiveStats'
 import { Word } from './Word'
 
@@ -31,7 +32,8 @@ import { Word } from './Word'
  */
 export function TypingArea() {
   const { state, dispatch } = useTestSession()
-  const { words, wordIndex, attempts, status, metrics, timeLeftMs } = state
+  const { words, wordIndex, attempts, status, metrics, timeLeftMs, config } =
+    state
 
   // Generation-safe rAF timer — starts on first letter (startedAt set)
   useTestTimer()
@@ -303,6 +305,14 @@ export function TypingArea() {
           onPaste={onPaste}
         />
       </div>
+
+      {config.showKeyboard ? (
+        <OnScreenKeyboard
+          target={words[wordIndex] ?? ''}
+          typed={attempts[wordIndex]?.typed ?? ''}
+          showFingerHints={config.showFingerHints}
+        />
+      ) : null}
     </div>
   )
 }

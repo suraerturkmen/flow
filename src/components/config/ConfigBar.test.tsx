@@ -1,8 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useEffect } from 'react'
-import { TestSessionProvider, useTestSession } from '@/state'
+import {
+  loadSettings,
+  removeJson,
+  TestSessionProvider,
+  useTestSession,
+} from '@/state'
 import { ConfigBar } from './ConfigBar'
 
 /** Dispatches CHAR once on mount so session status becomes `running`. */
@@ -36,6 +41,14 @@ async function expectPillsDisabled() {
 }
 
 describe('ConfigBar', () => {
+  beforeEach(() => {
+    removeJson('settings')
+  })
+
+  afterEach(() => {
+    removeJson('settings')
+  })
+
   it('disables duration pills while running and ignores clicks', async () => {
     const user = userEvent.setup()
     renderConfigBar(true)
@@ -76,5 +89,51 @@ describe('ConfigBar', () => {
     await user.click(pill15)
     expect(pill15).toHaveAttribute('aria-pressed', 'true')
     expect(pill30).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('defaults Keyboard and Fingers toggles off', () => {
+    renderConfigBar(false)
+    const keyboard = screen.getByRole('button', { name: 'Keyboard' })
+    const fingers = screen.getByRole('button', { name: 'Fingers' })
+    expect(keyboard).toHaveAttribute('aria-pressed', 'false')
+    expect(fingers).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('toggles showKeyboard and persists settings', async () => {
+    const user = userEvent.setup()
+    renderConfigBar(false)
+
+    const keyboard = screen.getByRole('button', { name: 'Keyboard' })
+    expect(keyboard).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(keyboard)
+    expect(keyboard).toHaveAttribute('aria-pressed', 'true')
+    expect(loadSettings().showKeyboard).toBe(true)
+
+    await user.click(keyboard)
+    expect(keyboard).toHaveAttribute('aria-pressed', 'false')
+    expect(loadSettings().showKeyboard).toBe(false)
+  })
+
+  it('toggles showFingerHints and persists settings', async () => {
+    const user = userEvent.setup()
+    renderConfigBar(false)
+
+    const fingers = screen.getByRole('button', { name: 'Fingers' })
+    await user.click(fingers)
+    expect(fingers).toHaveAttribute('aria-pressed', 'true')
+    expect(loadSettings().showFingerHints).toBe(true)
+  })
+
+  it('allows coach toggles while running (duration still disabled)', async () => {
+    const user = userEvent.setup()
+    renderConfigBar(true)
+
+    await expectPillsDisabled()
+
+    const keyboard = screen.getByRole('button', { name: 'Keyboard' })
+    expect(keyboard).not.toBeDisabled()
+    await user.click(keyboard)
+    expect(keyboard).toHaveAttribute('aria-pressed', 'true')
   })
 })

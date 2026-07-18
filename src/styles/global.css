@@ -91,12 +91,20 @@ textarea {
   margin: 0 auto;
 }
 
-/* Config bar — duration pills */
+/* Config bar — duration pills + coach toggles */
 .config-bar {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
   margin-bottom: var(--space-6);
+}
+
+.config-bar__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .config-bar__pill {
@@ -349,6 +357,112 @@ textarea {
   z-index: 2;
   /* Clip residual paint without removing from a11y/focus tree */
   clip-path: inset(0 0 0 0);
+}
+
+/* On-screen keyboard — coach UI only (not text entry) */
+.osk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 36rem;
+  margin-top: var(--space-6);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-elevated);
+  user-select: none;
+  pointer-events: none;
+}
+
+.osk__row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.key-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.85rem;
+  height: 1.85rem;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-muted);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+  line-height: 1;
+  transition:
+    color 0.1s ease,
+    background 0.1s ease,
+    border-color 0.1s ease,
+    box-shadow 0.1s ease;
+}
+
+.key-cap--wide {
+  min-width: 8rem;
+  flex: 0 1 12rem;
+  text-transform: none;
+}
+
+.key-cap--next {
+  color: var(--color-bg);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-soft);
+  font-weight: 700;
+}
+
+/* Finger tint when showFingerHints — next key keeps accent highlight */
+.key-cap--finger-lp:not(.key-cap--next) {
+  border-color: var(--finger-lp);
+  color: var(--finger-lp);
+}
+.key-cap--finger-lr:not(.key-cap--next) {
+  border-color: var(--finger-lr);
+  color: var(--finger-lr);
+}
+.key-cap--finger-lm:not(.key-cap--next) {
+  border-color: var(--finger-lm);
+  color: var(--finger-lm);
+}
+.key-cap--finger-li:not(.key-cap--next) {
+  border-color: var(--finger-li);
+  color: var(--finger-li);
+}
+.key-cap--finger-th:not(.key-cap--next) {
+  border-color: var(--finger-th);
+  color: var(--finger-th);
+}
+.key-cap--finger-ri:not(.key-cap--next) {
+  border-color: var(--finger-ri);
+  color: var(--finger-ri);
+}
+.key-cap--finger-rm:not(.key-cap--next) {
+  border-color: var(--finger-rm);
+  color: var(--finger-rm);
+}
+.key-cap--finger-rr:not(.key-cap--next) {
+  border-color: var(--finger-rr);
+  color: var(--finger-rr);
+}
+.key-cap--finger-rp:not(.key-cap--next) {
+  border-color: var(--finger-rp);
+  color: var(--finger-rp);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .key-cap {
+    transition: none;
+  }
 }
 
 /* Results screen — finished dialog panel */

@@ -21,6 +21,17 @@
   --color-warning: var(--color-accent);
   --color-error: #f07178;
 
+  /* Finger coach colors (Phase 2 OSK) */
+  --finger-lp: #e57373;
+  --finger-lr: #ffb74d;
+  --finger-lm: #fff176;
+  --finger-li: #81c784;
+  --finger-th: #64b5f6;
+  --finger-ri: #4db6ac;
+  --finger-rm: #ba68c8;
+  --finger-rr: #f06292;
+  --finger-rp: #90a4ae;
+
   /* Typography */
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, 'Liberation Mono', 'Courier New', monospace;
