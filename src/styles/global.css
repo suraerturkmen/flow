@@ -26,6 +26,19 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Screen-reader-only utility (visible to AT, not painted) */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 a {
   color: var(--color-mint);
   text-decoration: none;
@@ -255,6 +268,12 @@ textarea {
   animation: caret-blink 1s step-end infinite;
 }
 
+/* JS hook path (usePrefersReducedMotion) — dual with CSS media query below */
+.caret--static {
+  animation: none;
+  opacity: 1;
+}
+
 @keyframes caret-blink {
   0%,
   100% {
@@ -276,6 +295,14 @@ textarea {
   }
 
   .char {
+    transition: none;
+  }
+
+  .config-bar__pill {
+    transition: none;
+  }
+
+  .results-screen__next {
     transition: none;
   }
 }

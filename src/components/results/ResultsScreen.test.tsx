@@ -97,6 +97,33 @@ describe('ResultsScreen', () => {
     })
   })
 
+  it('has aria-modal dialog labelled by Results title', async () => {
+    renderResults()
+    const dialog = await screen.findByRole('dialog', { name: /results/i })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveAttribute('aria-labelledby', 'results-title')
+    expect(screen.getByRole('heading', { name: /results/i })).toHaveAttribute(
+      'id',
+      'results-title',
+    )
+  })
+
+  it('cycles Tab within the dialog (focus trap-ish)', async () => {
+    const user = userEvent.setup()
+    renderResults()
+    const btn = await screen.findByRole('button', { name: 'Next test' })
+    await waitFor(() => {
+      expect(btn).toHaveFocus()
+    })
+
+    // Only one focusable control — Tab should keep focus on it
+    await user.keyboard('{Tab}')
+    expect(btn).toHaveFocus()
+
+    await user.keyboard('{Shift>}{Tab}{/Shift}')
+    expect(btn).toHaveFocus()
+  })
+
   it('Next test dispatches RESTART and unmounts results', async () => {
     const user = userEvent.setup()
     renderResults()

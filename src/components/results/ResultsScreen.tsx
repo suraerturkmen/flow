@@ -22,13 +22,26 @@ interface PbState {
   isNew: boolean
 }
 
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  'a[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
 /**
  * Finished-run dialog: final WPM/Raw/acc, char breakdown, personal best,
  * and primary “Next test” (RESTART + refocus handled by TypingArea remount).
+ *
+ * A11y: role=dialog, aria-modal, labelledby title, focus primary on open,
+ * lightweight Tab cycle within the dialog (focus trap-ish).
  */
 export function ResultsScreen() {
   const { state, dispatch } = useTestSession()
   const { status, result } = state
+  const dialogRef = useRef<HTMLDivElement>(null)
   const nextBtnRef = useRef<HTMLButtonElement>(null)
   const appliedTsRef = useRef<number | null>(null)
   const [pb, setPb] = useState<PbState>({ best: null, isNew: false })
@@ -50,10 +63,53 @@ export function ResultsScreen() {
     setPb({ best: stored, isNew })
   }, [status, result])
 
-  // Initial focus on primary action (a11y focus trap polish is PR 6).
+  // Initial focus on primary action.
   useEffect(() => {
     if (status !== 'finished' || result == null) return
     nextBtnRef.current?.focus()
+  }, [status, result])
+
+  // Focus trap-ish: cycle Tab / Shift+Tab within the dialog while open.
+  useEffect(() => {
+    if (status !== 'finished' || result == null) return
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return
+      const root = dialogRef.current
+      if (!root) return
+
+      const nodes = Array.from(
+        root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ).filter((el) => {
+        // Offset parent null can mean hidden; also skip inert/disabled.
+        if (el.getAttribute('aria-hidden') === 'true') return false
+        return true
+      })
+
+      if (nodes.length === 0) {
+        e.preventDefault()
+        nextBtnRef.current?.focus()
+        return
+      }
+
+      const first = nodes[0]!
+      const last = nodes[nodes.length - 1]!
+      const active = document.activeElement as HTMLElement | null
+      const inside = active != null && root.contains(active)
+
+      if (e.shiftKey) {
+        if (!inside || active === first) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (!inside || active === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
   }, [status, result])
 
   if (status !== 'finished' || result == null) {
@@ -66,6 +122,7 @@ export function ResultsScreen() {
 
   return (
     <div
+      ref={dialogRef}
       className="results-screen"
       role="dialog"
       aria-modal="true"

@@ -8,10 +8,18 @@ const version = import.meta.env.VITE_APP_VERSION
 
 function FooterHelp() {
   return (
-    <p className="app-footer__help">
-      <kbd>esc</kbd> restart · <kbd>enter</kbd> next · <kbd>1</kbd>
+    <p className="app-footer__help" aria-label="Keyboard shortcuts">
+      <span className="visually-hidden">Keyboard shortcuts: </span>
+      <kbd>esc</kbd>
+      <span> restart</span>
+      <span aria-hidden="true"> · </span>
+      <kbd>enter</kbd>
+      <span> next</span>
+      <span aria-hidden="true"> · </span>
+      <kbd>1</kbd>
       <kbd>2</kbd>
-      <kbd>3</kbd> duration
+      <kbd>3</kbd>
+      <span> duration</span>
     </p>
   )
 }

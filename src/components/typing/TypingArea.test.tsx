@@ -158,6 +158,18 @@ describe('LiveStats', () => {
     expect(screen.getByText('97%')).toBeInTheDocument()
     expect(screen.getByText('16')).toBeInTheDocument()
   })
+
+  it('exposes a polite timer live region (WPM has no live region)', () => {
+    render(
+      <LiveStats wpm={42.6} rawWpm={50.1} accuracy={97.4} timeLeftMs={15500} />,
+    )
+    const timer = screen.getByRole('timer')
+    expect(timer).toHaveAttribute('aria-live', 'polite')
+    expect(timer).toHaveAttribute('aria-atomic', 'true')
+    expect(timer).toHaveTextContent(/16 seconds remaining/)
+    // No polite live region on WPM — finish-only via ResultsScreen
+    expect(screen.getByText('43').closest('[aria-live]')).toBeNull()
+  })
 })
 
 /** Helper: finish once (must not re-run after RESTART bumps generation). */
@@ -214,6 +226,39 @@ function dispatchInsertText(input: HTMLInputElement, data: string) {
     }),
   )
 }
+
+describe('TypingArea a11y', () => {
+  it('exposes SR instructions for the typing surface', () => {
+    renderTypingArea()
+    expect(
+      screen.getByText(/Type the words shown\. Timer starts on first letter\./i),
+    ).toBeInTheDocument()
+  })
+
+  it('prevents Tab from moving focus while running', async () => {
+    const user = userEvent.setup()
+    renderTypingArea()
+    const input = screen.getByLabelText('Typing input') as HTMLInputElement
+
+    await waitFor(() => {
+      expect(input).toHaveFocus()
+    })
+
+    // Start the run with a letter
+    dispatchInsertText(input, 'a')
+    await waitFor(() => {
+      expect(
+        document.querySelectorAll(
+          '.char[data-status="correct"], .char[data-status="incorrect"]',
+        ).length,
+      ).toBeGreaterThan(0)
+    })
+
+    await user.keyboard('{Tab}')
+    // Tab is preventDefault'd while running — focus stays on typing host
+    expect(input).toHaveFocus()
+  })
+})
 
 describe('TypingArea live input', () => {
   it('dispatches letter via native beforeinput insertText', async () => {

@@ -39,7 +39,10 @@ describe('App', () => {
       expect(document.querySelectorAll('.char').length).toBeGreaterThan(0)
     })
 
-    // Footer shortcut help
+    // Footer shortcut help (SR-friendly)
+    expect(
+      screen.getByLabelText(/keyboard shortcuts/i),
+    ).toBeInTheDocument()
     expect(screen.getByText(/restart/i)).toBeInTheDocument()
     expect(screen.getByText(/duration/i)).toBeInTheDocument()
   })

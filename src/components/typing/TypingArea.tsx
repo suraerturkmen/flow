@@ -78,7 +78,8 @@ export function TypingArea() {
     focusInput()
   }, [finished, words, clearInputValue, focusInput])
 
-  // Scroll active word into view (center vertically); always behavior: 'auto'
+  // Scroll active word into view (center vertically).
+  // Always `behavior: 'auto'` — never smooth (reduced-motion / design caret rules).
   useEffect(() => {
     const el = activeWordRef.current
     // jsdom does not implement scrollIntoView
@@ -236,6 +237,10 @@ export function TypingArea() {
 
   return (
     <div className="typing-area">
+      <p className="visually-hidden">
+        Type the words shown. Timer starts on first letter.
+      </p>
+
       <LiveStats
         wpm={metrics.wpm}
         rawWpm={metrics.rawWpm}
