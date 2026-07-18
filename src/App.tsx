@@ -1,6 +1,9 @@
+import { ConfigBar } from '@/components/config/ConfigBar'
+import { TestSessionProvider } from '@/state'
+
 const version = import.meta.env.VITE_APP_VERSION
 
-function App() {
+function AppShell() {
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -8,6 +11,7 @@ function App() {
       </header>
 
       <main className="app-main">
+        <ConfigBar />
         <p className="app-main__placeholder">Typing session placeholder</p>
       </main>
 
@@ -15,6 +19,14 @@ function App() {
         <span>v{version}</span>
       </footer>
     </div>
+  )
+}
+
+function App() {
+  return (
+    <TestSessionProvider>
+      <AppShell />
+    </TestSessionProvider>
   )
 }
 
