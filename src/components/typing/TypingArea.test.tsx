@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { TestSessionProvider, useTestSession } from '@/state'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { TypingArea } from './TypingArea'
 import { Word } from './Word'
 import { Caret } from './Caret'
@@ -160,10 +160,13 @@ describe('LiveStats', () => {
   })
 })
 
-/** Helper: mark session finished so input becomes readOnly */
-function FinishSession() {
+/** Helper: finish once (must not re-run after RESTART bumps generation). */
+function FinishSessionOnce() {
   const { state, dispatch } = useTestSession()
+  const done = useRef(false)
   useEffect(() => {
+    if (done.current) return
+    done.current = true
     dispatch({ type: 'CHAR', char: 'a', now: 1000 })
     dispatch({ type: 'FINISH', generation: state.timerGeneration })
   }, [dispatch, state.timerGeneration])
@@ -174,13 +177,98 @@ describe('TypingArea finished', () => {
   it('sets the hidden input readOnly when finished', async () => {
     render(
       <TestSessionProvider>
-        <FinishSession />
+        <FinishSessionOnce />
         <TypingArea />
       </TestSessionProvider>,
     )
     const input = screen.getByLabelText('Typing input')
     await waitFor(() => {
       expect(input).toHaveAttribute('readonly')
+    })
+  })
+
+  it('shows Test complete placeholder and Restart restores idle', async () => {
+    const user = userEvent.setup()
+    render(
+      <TestSessionProvider>
+        <FinishSessionOnce />
+        <TypingArea />
+      </TestSessionProvider>,
+    )
+
+    expect(await screen.findByText('Test complete')).toBeInTheDocument()
+    const restart = screen.getByRole('button', { name: 'Restart' })
+    await user.click(restart)
+
+    await waitFor(() => {
+      expect(screen.queryByText('Test complete')).not.toBeInTheDocument()
+    })
+    const input = screen.getByLabelText('Typing input')
+    expect(input).not.toHaveAttribute('readonly')
+  })
+})
+
+/** Dispatch native beforeinput (React onBeforeInput does not bind this event). */
+function dispatchInsertText(input: HTMLInputElement, data: string) {
+  input.dispatchEvent(
+    new InputEvent('beforeinput', {
+      bubbles: true,
+      cancelable: true,
+      inputType: 'insertText',
+      data,
+    }),
+  )
+}
+
+describe('TypingArea live input', () => {
+  it('dispatches letter via native beforeinput insertText', async () => {
+    renderTypingArea()
+    const input = screen.getByLabelText('Typing input') as HTMLInputElement
+
+    await waitFor(() => {
+      expect(input).toHaveFocus()
+    })
+
+    dispatchInsertText(input, 'a')
+
+    await waitFor(() => {
+      // Either correct or incorrect depending on first target letter
+      const typed = document.querySelectorAll(
+        '.char[data-status="correct"], .char[data-status="incorrect"]',
+      )
+      expect(typed.length).toBeGreaterThan(0)
+    })
+    // Value hygiene
+    expect(input.value).toBe('')
+  })
+
+  it('handles Backspace on keydown', async () => {
+    const user = userEvent.setup()
+    renderTypingArea()
+    const input = screen.getByLabelText('Typing input') as HTMLInputElement
+
+    await waitFor(() => {
+      expect(input).toHaveFocus()
+    })
+
+    dispatchInsertText(input, 'a')
+
+    await waitFor(() => {
+      expect(
+        document.querySelectorAll(
+          '.char[data-status="correct"], .char[data-status="incorrect"]',
+        ).length,
+      ).toBeGreaterThan(0)
+    })
+
+    await user.keyboard('{Backspace}')
+
+    await waitFor(() => {
+      expect(
+        document.querySelectorAll(
+          '.char[data-status="correct"], .char[data-status="incorrect"]',
+        ).length,
+      ).toBe(0)
     })
   })
 })

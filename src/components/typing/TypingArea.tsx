@@ -2,38 +2,64 @@ import {
   Fragment,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
-  type SyntheticEvent,
 } from 'react'
+import { useTestTimer } from '@/hooks/useTestTimer'
 import { useTestSession } from '@/state'
+import {
+  charFromBeforeInput,
+  charFromInputEvent,
+  detectSupportsBeforeInput,
+  isBlockedBeforeInputType,
+  isComposingEvent,
+} from './inputRouting'
 import { LiveStats } from './LiveStats'
 import { Word } from './Word'
 
 /**
- * Static typing surface: words + caret from session context, hidden input
- * focus shell, click-to-focus / blur overlay.
+ * Typing surface: words + caret, exclusive event routing → CHAR/BACKSPACE,
+ * useTestTimer for generation-safe TICK/FINISH, live metrics, minimal finished UI.
  *
- * PR 4a: NO full beforeinput CHAR dispatch / useTestTimer (PR 4b).
- * Handlers only prevent paste and keep value hygiene stubs.
+ * Letters/Space use native `beforeinput` listeners (not React onBeforeInput —
+ * React maps that prop to keypress/textInput, not the DOM beforeinput event).
  */
 export function TypingArea() {
-  const { state } = useTestSession()
+  const { state, dispatch } = useTestSession()
   const { words, wordIndex, attempts, status, metrics, timeLeftMs } = state
+
+  // Generation-safe rAF timer — starts on first letter (startedAt set)
+  useTestTimer()
 
   const inputRef = useRef<HTMLInputElement>(null)
   const activeWordRef = useRef<HTMLSpanElement>(null)
+  // Feature-detect once at mount: beforeinput XOR input fallback (no double CHAR)
+  const supportsBeforeInputRef = useRef(detectSupportsBeforeInput())
   const [focused, setFocused] = useState(false)
 
   const finished = status === 'finished'
+  const running = status === 'running'
+
+  // Refs so native listeners always see latest without re-binding churn
+  const finishedRef = useRef(finished)
+  const dispatchRef = useRef(dispatch)
+
+  useLayoutEffect(() => {
+    finishedRef.current = finished
+  }, [finished])
+
+  useLayoutEffect(() => {
+    dispatchRef.current = dispatch
+  }, [dispatch])
 
   const focusInput = useCallback(() => {
     const el = inputRef.current
-    if (!el || finished) return
+    if (!el || finishedRef.current) return
     el.focus()
-  }, [finished])
+  }, [])
 
   /** Clear residual value so soft-keyboards / IME cannot re-fire. */
   const clearInputValue = useCallback(() => {
@@ -43,10 +69,16 @@ export function TypingArea() {
     }
   }, [])
 
-  // Autofocus on mount
+  const restart = useCallback(() => {
+    dispatch({ type: 'RESTART' })
+  }, [dispatch])
+
+  // Autofocus on mount; re-focus + clear after restart / idle
   useEffect(() => {
+    if (finished) return
+    clearInputValue()
     focusInput()
-  }, [focusInput])
+  }, [finished, words, clearInputValue, focusInput])
 
   // Scroll active word into view (center vertically); always behavior: 'auto'
   useEffect(() => {
@@ -60,6 +92,95 @@ export function TypingArea() {
     })
   }, [wordIndex])
 
+  /**
+   * Native beforeinput / input listeners — exclusive letter+space routing.
+   * React's onBeforeInput does not bind to DOM beforeinput (uses keypress/textInput).
+   */
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+
+    const supports = supportsBeforeInputRef.current
+
+    const handleBeforeInput = (e: Event) => {
+      if (!supports) return
+
+      const ne = e as InputEvent
+
+      if (finishedRef.current) {
+        e.preventDefault()
+        clearInputValue()
+        return
+      }
+
+      if (isComposingEvent(ne)) {
+        return
+      }
+
+      if (isBlockedBeforeInputType(ne.inputType)) {
+        e.preventDefault()
+        clearInputValue()
+        return
+      }
+
+      if (ne.inputType === 'insertText') {
+        e.preventDefault()
+        const char = charFromBeforeInput(ne)
+        if (char != null) {
+          dispatchRef.current({
+            type: 'CHAR',
+            char,
+            now: performance.now(),
+          })
+        }
+        clearInputValue()
+        return
+      }
+
+      if (ne.inputType?.startsWith('insert')) {
+        e.preventDefault()
+        clearInputValue()
+      }
+    }
+
+    const handleInput = (e: Event) => {
+      // When beforeinput is supported: hygiene only — never double-dispatch CHAR
+      if (supports) {
+        clearInputValue()
+        return
+      }
+
+      if (finishedRef.current) {
+        clearInputValue()
+        return
+      }
+
+      const ne = e as InputEvent
+      if (isComposingEvent(ne)) {
+        clearInputValue()
+        return
+      }
+
+      const value = el.value
+      const char = charFromInputEvent(ne, value)
+      if (char != null) {
+        dispatchRef.current({
+          type: 'CHAR',
+          char,
+          now: performance.now(),
+        })
+      }
+      clearInputValue()
+    }
+
+    el.addEventListener('beforeinput', handleBeforeInput)
+    el.addEventListener('input', handleInput)
+    return () => {
+      el.removeEventListener('beforeinput', handleBeforeInput)
+      el.removeEventListener('input', handleInput)
+    }
+  }, [clearInputValue])
+
   const onFocus = useCallback(() => {
     setFocused(true)
     clearInputValue()
@@ -69,13 +190,48 @@ export function TypingArea() {
     setFocused(false)
   }, [])
 
-  // Stub handlers — full CHAR/BACKSPACE path is PR 4b
-  const onKeyDown = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Tab') return
-    if (e.key === 'Backspace' || e.key === ' ') {
-      e.preventDefault()
-    }
-  }, [])
+  /**
+   * Backspace / Escape / Tab: keydown only.
+   * Never printables or Space → CHAR on keydown.
+   */
+  const onKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLInputElement>) => {
+      // Modified chords: ignore typing actions; do not preventDefault (Ctrl+F etc.)
+      if (e.ctrlKey || e.altKey || e.metaKey) {
+        return
+      }
+
+      if (isComposingEvent(e.nativeEvent)) {
+        return
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        restart()
+        return
+      }
+
+      if (finished) {
+        return
+      }
+
+      if (e.key === 'Backspace') {
+        e.preventDefault()
+        dispatch({ type: 'BACKSPACE', now: performance.now() })
+        return
+      }
+
+      // Tab during running: keep focus on host
+      if (e.key === 'Tab' && running) {
+        e.preventDefault()
+        return
+      }
+
+      // Never handle printables / Space on keydown (beforeinput owns them).
+      // Do not preventDefault on Space/letters — that can suppress beforeinput.
+    },
+    [finished, running, dispatch, restart],
+  )
 
   const onPaste = useCallback(
     (e: ClipboardEvent<HTMLInputElement>) => {
@@ -84,21 +240,6 @@ export function TypingArea() {
     },
     [clearInputValue],
   )
-
-  const onBeforeInput = useCallback(
-    (e: SyntheticEvent<HTMLInputElement>) => {
-      // Stub: block default insert so the static shell stays pure for PR 4a.
-      // PR 4b will normalize + dispatch CHAR / BACKSPACE here.
-      e.preventDefault()
-      clearInputValue()
-    },
-    [clearInputValue],
-  )
-
-  const onInput = useCallback(() => {
-    // Hygiene stub: always clear residual value (fallback path for PR 4b).
-    clearInputValue()
-  }, [clearInputValue])
 
   return (
     <div className="typing-area">
@@ -109,10 +250,23 @@ export function TypingArea() {
         timeLeftMs={timeLeftMs}
       />
 
+      {finished ? (
+        <div className="typing-area__finished" role="status">
+          <p className="typing-area__finished-label">Test complete</p>
+          <button
+            type="button"
+            className="typing-area__restart-btn"
+            onClick={restart}
+          >
+            Restart
+          </button>
+        </div>
+      ) : null}
+
       <div className="typing-area__host">
         <div
           className={
-            focused
+            focused && !finished
               ? 'typing-area__surface'
               : 'typing-area__surface typing-area__surface--blurred'
           }
@@ -162,8 +316,6 @@ export function TypingArea() {
           onBlur={onBlur}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
-          onBeforeInput={onBeforeInput}
-          onInput={onInput}
         />
       </div>
     </div>
