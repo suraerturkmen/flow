@@ -1,4 +1,5 @@
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { TypingArea } from '@/components/typing/TypingArea'
 import { TestSessionProvider } from '@/state'
 
 const version = import.meta.env.VITE_APP_VERSION
@@ -12,7 +13,7 @@ function AppShell() {
 
       <main className="app-main">
         <ConfigBar />
-        <p className="app-main__placeholder">Typing session placeholder</p>
+        <TypingArea />
       </main>
 
       <footer className="app-footer">

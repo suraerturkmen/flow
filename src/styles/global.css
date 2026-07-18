@@ -78,13 +78,6 @@ textarea {
   margin: 0 auto;
 }
 
-.app-main__placeholder {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-  text-align: center;
-}
-
 /* Config bar — duration pills */
 .config-bar {
   display: flex;
@@ -129,6 +122,202 @@ textarea {
 .config-bar__pill:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* Live stats strip */
+.live-stats {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-stats__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 3.5rem;
+}
+
+.live-stats__label {
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: var(--color-text-subtle);
+}
+
+.live-stats__value {
+  font-size: var(--font-size-xl);
+  font-weight: 500;
+  color: var(--color-accent);
+  line-height: 1.2;
+}
+
+/* Typing area — passage + focus shell */
+.typing-area {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.typing-area__host {
+  position: relative;
+  width: 100%;
+}
+
+.typing-area__surface {
+  position: relative;
+  width: 100%;
+  max-height: 9.5rem;
+  overflow: hidden;
+  cursor: text;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) 0;
+}
+
+.typing-area__surface--blurred .typing-area__words {
+  filter: blur(3px);
+  opacity: 0.55;
+  transition:
+    filter 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.typing-area__words {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.35em 0;
+  font-size: var(--font-size-2xl);
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
+.word {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  white-space: pre;
+}
+
+.word-separator {
+  white-space: pre;
+}
+
+.char {
+  position: relative;
+  display: inline-block;
+  color: var(--color-text-muted);
+  transition: color 0.1s ease;
+}
+
+.char[data-status='pending'] {
+  color: var(--color-text-muted);
+}
+
+.char[data-status='correct'] {
+  color: var(--color-text);
+}
+
+.char[data-status='incorrect'] {
+  color: var(--color-error);
+  text-decoration: underline;
+  text-decoration-color: var(--color-error);
+  text-underline-offset: 0.15em;
+}
+
+.char[data-status='extra'] {
+  color: var(--color-error);
+  text-decoration: underline line-through;
+  text-decoration-color: var(--color-error);
+  text-underline-offset: 0.15em;
+  opacity: 0.85;
+}
+
+/* Caret — inline sibling after last typed char of active word */
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin: 0 0 0 -1px;
+  vertical-align: text-bottom;
+  background: var(--color-accent);
+  border-radius: 1px;
+  animation: caret-blink 1s step-end infinite;
+}
+
+@keyframes caret-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+    opacity: 1;
+  }
+
+  .typing-area__surface--blurred .typing-area__words {
+    transition: none;
+  }
+
+  .char {
+    transition: none;
+  }
+}
+
+.typing-area__blur-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.typing-area__blur-label {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+/*
+ * Hidden input — still focusable (clip/opacity; never display:none).
+ * Positioned over the passage so focus + soft keyboard work on mobile.
+ */
+.typing-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  border: 0;
+  outline: none;
+  caret-color: transparent;
+  background: transparent;
+  color: transparent;
+  cursor: text;
+  z-index: 2;
+  /* Clip residual paint without removing from a11y/focus tree */
+  clip-path: inset(0 0 0 0);
 }
 
 .app-footer {
