@@ -71,6 +71,43 @@ describe('createInitialSession / restartSession / setDuration', () => {
     expect(next.timerGeneration).toBe(gen + 1)
     expect(next.startedAt).toBeNull()
   })
+
+  it('setDuration from finished fully resets (no dirty typed buffer)', () => {
+    let s = session()
+    s = {
+      ...s,
+      words: ['cat', ...s.words.slice(1)],
+      attempts: [{ target: 'cat', typed: '', committed: false }],
+    }
+    s = typeLetters(s, 'cat', 1000)
+    s = { ...s, timeLeftMs: 0 }
+    s = finishSession(s, s.timerGeneration)
+    expect(s.status).toBe('finished')
+    expect(s.attempts[0]?.typed).toBe('cat')
+
+    const gen = s.timerGeneration
+    const next = setDuration(s, 60)
+    expect(next.status).toBe('idle')
+    expect(next.config.durationSeconds).toBe(60)
+    expect(next.timeLeftMs).toBe(60_000)
+    expect(next.timerGeneration).toBe(gen + 1)
+    expect(next.wordIndex).toBe(0)
+    expect(next.attempts).toHaveLength(1)
+    expect(next.attempts[0]?.typed).toBe('')
+    expect(next.attempts[0]?.committed).toBe(false)
+    expect(next.metrics.correctChars).toBe(0)
+    expect(next.result).toBeNull()
+    expect(next.startedAt).toBeNull()
+    // New clean run does not append onto prior typed buffer
+    const typed = applyChar(next, 'x', 2000)
+    expect(typed.attempts[0]?.typed).toBe('x')
+    expect(typed.status).toBe('running')
+  })
+
+  it('createInitialSession bumps from prevGeneration', () => {
+    const s = createInitialSession(DEFAULT_CONFIG, 7)
+    expect(s.timerGeneration).toBe(8)
+  })
 })
 
 describe('applyChar', () => {
@@ -214,6 +251,15 @@ describe('finishSession', () => {
     s = applyChar(s, 'a', 100)
     const next = finishSession(s, s.timerGeneration + 99)
     expect(next).toBe(s)
+  })
+
+  it('idle + matching generation is a no-op', () => {
+    const s = session()
+    expect(s.status).toBe('idle')
+    const next = finishSession(s, s.timerGeneration)
+    expect(next).toBe(s)
+    expect(next.status).toBe('idle')
+    expect(next.result).toBeNull()
   })
 })
 

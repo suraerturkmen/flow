@@ -100,10 +100,15 @@ function countWordsAttempted(attempts: WordAttempt[]): number {
 }
 
 /**
- * Create a fresh idle session. Bumps timerGeneration (starts at 1).
- * Only bump site for brand-new sessions.
+ * Create a fresh idle session.
+ * timerGeneration = (prevGeneration ?? 0) + 1 so INIT can invalidate a prior rAF
+ * that still holds generation 1 (belt-and-suspenders with cancel).
+ * Only bump site (with restart / setDuration) for brand-new sessions.
  */
-export function createInitialSession(config: TestConfig): TestSessionState {
+export function createInitialSession(
+  config: TestConfig,
+  prevGeneration: number = 0,
+): TestSessionState {
   const words = generateWords(INITIAL_WORD_COUNT)
   return {
     status: 'idle',
@@ -113,7 +118,7 @@ export function createInitialSession(config: TestConfig): TestSessionState {
     attempts: initialAttempts(words),
     timeLeftMs: durationMs(config),
     startedAt: null,
-    timerGeneration: 1,
+    timerGeneration: prevGeneration + 1,
     metrics: { ...EMPTY_METRICS },
     result: null,
   }
@@ -139,23 +144,41 @@ export function restartSession(state: TestSessionState): TestSessionState {
 }
 
 /**
- * Change duration while idle/finished. No-op if running.
- * Resyncs timeLeftMs and bumps timerGeneration.
+ * Change duration while idle. No-op if running.
+ * Idle: resync timeLeftMs and bump timerGeneration.
+ * Finished: full clean reset (new words/attempts/metrics) with the new duration —
+ * same readiness as restartSession so results-screen duration changes cannot leave
+ * a dirty typed buffer under status idle.
  */
 export function setDuration(
   state: TestSessionState,
   d: TestDurationSeconds,
 ): TestSessionState {
   if (state.status === 'running') return state
-  // Idle/finished: resync timeLeftMs and bump generation (only bump site with create/restart).
+
+  if (state.status === 'finished') {
+    const words = generateWords(INITIAL_WORD_COUNT)
+    return {
+      status: 'idle',
+      config: { ...state.config, durationSeconds: d },
+      words,
+      wordIndex: 0,
+      attempts: initialAttempts(words),
+      timeLeftMs: d * 1000,
+      startedAt: null,
+      timerGeneration: state.timerGeneration + 1,
+      metrics: { ...EMPTY_METRICS },
+      result: null,
+    }
+  }
+
+  // idle: resync timeLeftMs and bump generation
   return {
     ...state,
-    status: state.status === 'finished' ? 'idle' : state.status,
     config: { ...state.config, durationSeconds: d },
     timeLeftMs: d * 1000,
     startedAt: null,
     timerGeneration: state.timerGeneration + 1,
-    result: state.status === 'finished' ? null : state.result,
   }
 }
 
@@ -304,25 +327,20 @@ export function applyTick(
 }
 
 /**
- * Finish session. Generation check; builds result with wordsCorrect rule.
+ * Finish session from running only. Generation check; builds result with wordsCorrect rule.
+ * Idle / finished / stale generation → no-op.
  */
 export function finishSession(
   state: TestSessionState,
   generation: number,
 ): TestSessionState {
   if (generation !== state.timerGeneration) return state
-  if (state.status === 'finished') return state
+  if (state.status !== 'running') return state
 
-  const elapsedMs =
-    state.startedAt === null
-      ? 0
-      : elapsedFromTimeLeft({ ...state, timeLeftMs: Math.max(0, state.timeLeftMs) })
-
-  // Prefer duration-based elapsed when timer completed; if never started, 0
-  const finalElapsed =
-    state.startedAt === null
-      ? 0
-      : Math.max(elapsedMs, durationMs(state.config) - Math.max(0, state.timeLeftMs))
+  const finalElapsed = elapsedFromTimeLeft({
+    ...state,
+    timeLeftMs: Math.max(0, state.timeLeftMs),
+  })
 
   const metrics = computeMetrics(state.attempts, finalElapsed, {
     finished: true,
