@@ -1,0 +1,63 @@
+:root {
+  /* Surfaces */
+  --color-bg: #0e0e10;
+  --color-bg-elevated: #16161a;
+  --color-bg-muted: #1c1c22;
+  --color-border: #2a2a32;
+
+  /* Text */
+  --color-text: #e8e8ed;
+  --color-text-muted: #8b8b98;
+  --color-text-subtle: #5c5c6a;
+
+  /* Accents */
+  --color-accent: #f5a524; /* amber */
+  --color-accent-soft: rgba(245, 165, 36, 0.15);
+  --color-mint: #3dd6c6;
+  --color-mint-soft: rgba(61, 214, 198, 0.15);
+
+  /* Semantic */
+  --color-success: var(--color-mint);
+  --color-warning: var(--color-accent);
+  --color-error: #f07178;
+
+  /* Finger coach colors (Phase 2 OSK) */
+  --finger-lp: #e57373;
+  --finger-lr: #ffb74d;
+  --finger-lm: #fff176;
+  --finger-li: #81c784;
+  --finger-th: #64b5f6;
+  --finger-ri: #4db6ac;
+  --finger-rm: #ba68c8;
+  --finger-rr: #f06292;
+  --finger-rp: #90a4ae;
+
+  /* Typography */
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Layout */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --max-width: 56rem;
+  --header-height: 3.5rem;
+  --footer-height: 2.5rem;
+}
