@@ -1,10 +1,25 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { removeJson } from '@/state'
 
 describe('App', () => {
-  it('renders the Flow shell with ConfigBar and TypingArea', async () => {
+  beforeEach(() => {
+    removeJson('pb:15')
+    removeJson('pb:30')
+    removeJson('pb:60')
+    removeJson('settings')
+  })
+
+  afterEach(() => {
+    removeJson('pb:15')
+    removeJson('pb:30')
+    removeJson('pb:60')
+    removeJson('settings')
+  })
+
+  it('renders the Flow shell with ConfigBar, TypingArea, and footer help', async () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Flow' })).toBeInTheDocument()
 
@@ -23,6 +38,10 @@ describe('App', () => {
     await waitFor(() => {
       expect(document.querySelectorAll('.char').length).toBeGreaterThan(0)
     })
+
+    // Footer shortcut help
+    expect(screen.getByText(/restart/i)).toBeInTheDocument()
+    expect(screen.getByText(/duration/i)).toBeInTheDocument()
   })
 
   it('selects duration pill and marks it pressed', async () => {
@@ -39,5 +58,20 @@ describe('App', () => {
     await user.click(pill15)
     expect(pill15).toHaveAttribute('aria-pressed', 'true')
     expect(pill30).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('duration hotkeys 1/2/3 work when idle via useHotkeys', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const pill15 = screen.getByRole('button', { name: '15s' })
+    const pill30 = screen.getByRole('button', { name: '30s' })
+    expect(pill30).toHaveAttribute('aria-pressed', 'true')
+
+    // Focus is on typing input; digits are not valid chars — hotkeys still apply when idle
+    await user.keyboard('1')
+    await waitFor(() => {
+      expect(pill15).toHaveAttribute('aria-pressed', 'true')
+    })
   })
 })

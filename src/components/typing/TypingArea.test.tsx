@@ -187,24 +187,19 @@ describe('TypingArea finished', () => {
     })
   })
 
-  it('shows Test complete placeholder and Restart restores idle', async () => {
-    const user = userEvent.setup()
+  it('keeps input readOnly when finished (results UI lives in ResultsScreen)', async () => {
     render(
       <TestSessionProvider>
         <FinishSessionOnce />
         <TypingArea />
       </TestSessionProvider>,
     )
-
-    expect(await screen.findByText('Test complete')).toBeInTheDocument()
-    const restart = screen.getByRole('button', { name: 'Restart' })
-    await user.click(restart)
-
-    await waitFor(() => {
-      expect(screen.queryByText('Test complete')).not.toBeInTheDocument()
-    })
+    // No placeholder "Test complete" — App swaps to ResultsScreen when finished.
+    expect(screen.queryByText('Test complete')).not.toBeInTheDocument()
     const input = screen.getByLabelText('Typing input')
-    expect(input).not.toHaveAttribute('readonly')
+    await waitFor(() => {
+      expect(input).toHaveAttribute('readonly')
+    })
   })
 })
 

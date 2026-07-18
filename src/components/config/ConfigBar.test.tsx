@@ -52,7 +52,8 @@ describe('ConfigBar', () => {
     expect(pill30).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('ignores duration hotkeys 1/2/3 while running', async () => {
+  it('does not change duration from keyboard without useHotkeys (pills stay)', async () => {
+    // Duration hotkeys live in useHotkeys (App); ConfigBar is click-only.
     const user = userEvent.setup()
     renderConfigBar(true)
 
@@ -60,13 +61,6 @@ describe('ConfigBar', () => {
 
     await user.keyboard('1')
     expect(pill15).toHaveAttribute('aria-pressed', 'false')
-    expect(pill30).toHaveAttribute('aria-pressed', 'true')
-
-    await user.keyboard('3')
-    expect(screen.getByRole('button', { name: '60s' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    )
     expect(pill30).toHaveAttribute('aria-pressed', 'true')
   })
 

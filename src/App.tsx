@@ -1,10 +1,26 @@
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { ResultsScreen } from '@/components/results/ResultsScreen'
 import { TypingArea } from '@/components/typing/TypingArea'
-import { TestSessionProvider } from '@/state'
+import { useHotkeys } from '@/hooks/useHotkeys'
+import { TestSessionProvider, useTestSession } from '@/state'
 
 const version = import.meta.env.VITE_APP_VERSION
 
+function FooterHelp() {
+  return (
+    <p className="app-footer__help">
+      <kbd>esc</kbd> restart · <kbd>enter</kbd> next · <kbd>1</kbd>
+      <kbd>2</kbd>
+      <kbd>3</kbd> duration
+    </p>
+  )
+}
+
 function AppShell() {
+  useHotkeys()
+  const { state } = useTestSession()
+  const finished = state.status === 'finished'
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -13,11 +29,12 @@ function AppShell() {
 
       <main className="app-main">
         <ConfigBar />
-        <TypingArea />
+        {finished ? <ResultsScreen /> : <TypingArea />}
       </main>
 
       <footer className="app-footer">
-        <span>v{version}</span>
+        <FooterHelp />
+        <span className="app-footer__version">v{version}</span>
       </footer>
     </div>
   )

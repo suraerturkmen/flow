@@ -22,10 +22,12 @@ import { Word } from './Word'
 
 /**
  * Typing surface: words + caret, exclusive event routing → CHAR/BACKSPACE,
- * useTestTimer for generation-safe TICK/FINISH, live metrics, minimal finished UI.
+ * useTestTimer for generation-safe TICK/FINISH, live metrics.
+ * Finished UI lives in ResultsScreen (App swaps this out when finished).
  *
  * Letters/Space use native `beforeinput` listeners (not React onBeforeInput —
  * React maps that prop to keypress/textInput, not the DOM beforeinput event).
+ * Esc / Enter / duration hotkeys: see useHotkeys (document-level).
  */
 export function TypingArea() {
   const { state, dispatch } = useTestSession()
@@ -68,10 +70,6 @@ export function TypingArea() {
       el.value = ''
     }
   }, [])
-
-  const restart = useCallback(() => {
-    dispatch({ type: 'RESTART' })
-  }, [dispatch])
 
   // Autofocus on mount; re-focus + clear after restart / idle
   useEffect(() => {
@@ -191,7 +189,8 @@ export function TypingArea() {
   }, [])
 
   /**
-   * Backspace / Escape / Tab: keydown only.
+   * Backspace / Tab: keydown only on the typing host.
+   * Esc / Enter / duration: useHotkeys (document-level).
    * Never printables or Space → CHAR on keydown.
    */
   const onKeyDown = useCallback(
@@ -202,12 +201,6 @@ export function TypingArea() {
       }
 
       if (isComposingEvent(e.nativeEvent)) {
-        return
-      }
-
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        restart()
         return
       }
 
@@ -230,7 +223,7 @@ export function TypingArea() {
       // Never handle printables / Space on keydown (beforeinput owns them).
       // Do not preventDefault on Space/letters — that can suppress beforeinput.
     },
-    [finished, running, dispatch, restart],
+    [finished, running, dispatch],
   )
 
   const onPaste = useCallback(
@@ -249,19 +242,6 @@ export function TypingArea() {
         accuracy={metrics.accuracy}
         timeLeftMs={timeLeftMs}
       />
-
-      {finished ? (
-        <div className="typing-area__finished" role="status">
-          <p className="typing-area__finished-label">Test complete</p>
-          <button
-            type="button"
-            className="typing-area__restart-btn"
-            onClick={restart}
-          >
-            Restart
-          </button>
-        </div>
-      ) : null}
 
       <div className="typing-area__host">
         <div
