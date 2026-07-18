@@ -177,7 +177,8 @@ textarea {
   overflow: hidden;
   cursor: text;
   border-radius: var(--radius-md);
-  padding: var(--space-2) 0;
+  /* Horizontal padding so leading caret (width + any inset) is not clipped */
+  padding: var(--space-2);
 }
 
 .typing-area__surface--blurred .typing-area__words {
@@ -202,6 +203,7 @@ textarea {
 .word {
   display: inline-flex;
   flex-wrap: nowrap;
+  align-items: center;
   white-space: pre;
 }
 
@@ -239,13 +241,15 @@ textarea {
   opacity: 0.85;
 }
 
-/* Caret — inline sibling after last typed char of active word */
+/* Caret — inline sibling after last typed char of active word.
+ * Parent .word uses align-items: center so the bar sits on the glyph band
+ * (vertical-align is ignored inside inline-flex). */
 .caret {
   display: inline-block;
+  flex-shrink: 0;
   width: 2px;
   height: 1.15em;
-  margin: 0 0 0 -1px;
-  vertical-align: text-bottom;
+  margin: 0;
   background: var(--color-accent);
   border-radius: 1px;
   animation: caret-blink 1s step-end infinite;
